@@ -11,7 +11,7 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 // We need to use the Firebase Admin SDK to create users from the server
-import { initializeApp, getApps, App } from 'firebase-admin/app';
+import { initializeApp, getApps, App, type ServiceAccount } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { firebaseConfig } from '@/firebase/config';
@@ -34,9 +34,10 @@ export type CreateChildAccountOutput = z.infer<typeof CreateChildAccountOutputSc
 
 let adminApp: App;
 if (!getApps().length) {
-  adminApp = initializeApp({
-    projectId: firebaseConfig.projectId,
-  });
+  // In a development environment, we use the GOOGLE_APPLICATION_CREDENTIALS
+  // environment variable to authenticate. In a production App Hosting environment,
+  // the credentials are automatically provided.
+  adminApp = initializeApp();
 } else {
   adminApp = getApps()[0];
 }
@@ -94,7 +95,10 @@ const createChildAccountFlow = ai.defineFlow(
             error: "That username is already in use. Please choose another one.",
           };
         }
-        throw error; // Re-throw other auth errors
+         return {
+          success: false,
+          error: error.message || "An unexpected error occurred creating the auth user.",
+        };
       }
 
       // 3. Create child document in Firestore
