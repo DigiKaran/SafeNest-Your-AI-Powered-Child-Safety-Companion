@@ -8,7 +8,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Parent entity."
+          "description": "Unique identifier for the Parent entity (Firebase Auth UID)."
         },
         "firstName": {
           "type": "string",
@@ -22,6 +22,10 @@
           "type": "string",
           "description": "The email address of the parent.",
           "format": "email"
+        },
+        "childPin": {
+            "type": "string",
+            "description": "A 4-digit PIN for linking a child's account."
         }
       },
       "required": [
@@ -39,7 +43,11 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Child entity."
+          "description": "Unique identifier for the Child entity (Firebase Auth UID)."
+        },
+        "username": {
+            "type": "string",
+            "description": "The child's username."
         },
         "firstName": {
           "type": "string",
@@ -52,18 +60,14 @@
         "parentId": {
           "type": "string",
           "description": "Reference to Parent. (Relationship: Parent 1:N Child)"
-        },
-        "pin": {
-          "type": "string",
-          "description": "Pin to link the child account to the parent account."
         }
       },
       "required": [
         "id",
+        "username",
         "firstName",
         "age",
-        "parentId",
-        "pin"
+        "parentId"
       ]
     }
   },
@@ -74,100 +78,17 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/parents/{parentId}",
-        "definition": {
-          "entityName": "Parent",
-          "schema": {
-            "$ref": "#/backend/entities/Parent"
-          },
-          "description": "Stores parent user data.  Parent documents are identified by their unique Firebase Auth UID.",
-          "params": [
-            {
-              "name": "parentId",
-              "description": "The Firebase Auth UID of the parent user."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/parents/{parentId}/children/{childId}",
-        "definition": {
-          "entityName": "Child",
-          "schema": {
-            "$ref": "#/backend/entities/Child"
-          },
-          "description": "Stores child user data. ParentId is denormalized into each child document to enforce authorization independence. Includes the 'pin' property for initial linking of the child account to the parent.",
-          "params": [
-            {
-              "name": "parentId",
-              "description": "The Firebase Auth UID of the parent user."
-            },
-            {
-              "name": "childId",
-              "description": "The unique identifier for the child."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/parents/{parentId}/screenTimeLimits/{limitId}",
-        "definition": {
-          "entityName": "ScreenTimeLimit",
-          "schema": {
-            "$ref": "#/backend/entities/ScreenTimeLimit"
-          },
-          "description": "Stores screen time limits set by the parent for a specific child.  The screenTimeLimits are stored as a subcollection of the parent. The `parentId` is required for authorization.",
-          "params": [
-            {
-              "name": "parentId",
-              "description": "The Firebase Auth UID of the parent user."
-            },
-            {
-              "name": "limitId",
-              "description": "The unique identifier for the screen time limit."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/parents/{parentId}/activityLogs/{logId}",
-        "definition": {
-          "entityName": "ActivityLog",
-          "schema": {
-            "$ref": "#/backend/entities/ActivityLog"
-          },
-          "description": "Stores activity logs for a specific child.  The logs will store the apps used, content watched, and browsing behavior.  The `parentId` is required for authorization.",
-          "params": [
-            {
-              "name": "parentId",
-              "description": "The Firebase Auth UID of the parent user."
-            },
-            {
-              "name": "logId",
-              "description": "The unique identifier for the activity log."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/content/{contentId}",
-        "definition": {
-          "entityName": "Content",
-          "schema": {
-            "$ref": "#/backend/entities/Content"
-          },
-          "description": "Stores content metadata (videos, stories, games) with age appropriateness and safety ratings. Includes a field to indicate if the content is parent approved.",
-          "params": [
-            {
-              "name": "contentId",
-              "description": "The unique identifier for the content item."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "This design prioritizes security and scalability for the SafeNest application. The structure is designed around the principle of Authorization Independence, achieved through denormalization, specifically for the parent-child relationship.  This avoids complex `get()` calls in security rules, improving performance and security.  Structural Segregation is applied by separating parent and child data into distinct collections.  Access Modeling follows the Path-Based Ownership principle for child data, nested under the parent. This structure also support the required QAPs. List operations are secure because security rules can efficiently validate access based on the path and the user's authentication status."
+    "/parents/{parentId}": {
+        "schema": {
+            "$ref": "#/entities/Parent"
+        },
+        "description": "Stores parent user data. Parent documents are identified by their unique Firebase Auth UID."
+    },
+    "/children/{childId}": {
+        "schema": {
+            "$ref": "#/entities/Child"
+        },
+        "description": "Stores child user data. Child documents are identified by their unique Firebase Auth UID."
+    }
   }
 }

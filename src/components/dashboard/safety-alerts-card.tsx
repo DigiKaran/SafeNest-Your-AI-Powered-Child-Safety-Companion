@@ -9,13 +9,16 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ShieldAlert, ShieldCheck, FileSearch } from "lucide-react";
+import { ShieldAlert, ShieldCheck, FileSearch, PinIcon } from "lucide-react";
 import {
   detectSuspiciousActivity,
   type DetectSuspiciousActivityOutput,
 } from "@/ai/flows/detect-suspicious-activity";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "../ui/skeleton";
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
+import { Badge } from "../ui/badge";
 
 const mockActivityLog =
   "User visited 'all-games-free.com', downloaded 'super_shooter_pro.exe', watched a video titled 'scary clown pranks', and spent 3 hours on a chat app with unknown users.";
@@ -27,6 +30,18 @@ export function SafetyAlertsCard() {
   const [result, setResult] = useState<DetectSuspiciousActivityOutput | null>(
     null
   );
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const parentDocRef = useMemoFirebase(() => {
+    if (user) {
+      return doc(firestore, `parents/${user.uid}`);
+    }
+    return null;
+  }, [user, firestore]);
+
+  const { data: parentData } = useDoc<{ childPin: string }>(parentDocRef);
+
 
   const handleCheckActivity = async (log: string) => {
     setLoading(true);
@@ -39,13 +54,26 @@ export function SafetyAlertsCard() {
   return (
     <Card className="col-span-full md:col-span-1">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileSearch className="w-6 h-6" />
-          AI Safety Check
-        </CardTitle>
-        <CardDescription>
-          Use AI to scan activity logs for anything suspicious.
-        </CardDescription>
+        <div className="flex justify-between items-start">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <FileSearch className="w-6 h-6" />
+              AI Safety Check
+            </CardTitle>
+            <CardDescription>
+              Scan activity logs for anything suspicious.
+            </CardDescription>
+          </div>
+           {parentData && parentData.childPin && (
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground">Child PIN</p>
+                 <Badge variant="secondary" className="text-lg">
+                    <PinIcon className="w-4 h-4 mr-2"/>
+                    {parentData.childPin}
+                 </Badge>
+              </div>
+            )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useProfile } from "@/context/profile-context";
+import { useUser } from "@/firebase/provider";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -11,18 +11,20 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useProfile } from "@/context/profile-context";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { user, isUserLoading } = useUser();
   const { profile } = useProfile();
   const router = useRouter();
 
   useEffect(() => {
-    if (profile === null) {
-      router.push("/");
+    if (!isUserLoading && !user) {
+      router.push("/login");
     }
-  }, [profile, router]);
+  }, [user, isUserLoading, router]);
 
-  if (!profile) {
+  if (isUserLoading || !user || !profile) {
     return (
       <div className="flex min-h-screen w-full">
         <div className="hidden md:block w-64 p-4">

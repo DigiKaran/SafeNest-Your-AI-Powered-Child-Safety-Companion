@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import { ProfileProvider } from '@/context/profile-context';
+import { FirebaseClientProvider } from '@/firebase';
 
 export const metadata: Metadata = {
   title: 'SafeNest',
@@ -22,9 +23,11 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased h-full">
-        <ProfileProvider>
-          {children}
-        </ProfileProvider>
+        <FirebaseClientProvider>
+          <ProfileProvider>
+            {children}
+          </ProfileProvider>
+        </FirebaseClientProvider>
         <Toaster />
       </body>
     </html>

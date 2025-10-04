@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   SidebarHeader,
@@ -24,6 +24,10 @@ import { Separator } from "./ui/separator";
 import type { Profile } from "@/context/profile-context";
 import { useProfile } from "@/context/profile-context";
 import { Button } from "./ui/button";
+import { useAuth } from "@/firebase";
+import { signOut } from "firebase/auth";
+import { useToast } from "@/hooks/use-toast";
+
 
 const parentNavItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -43,6 +47,22 @@ export function AppSidebar({ profile }: { profile: Profile }) {
   const { setProfile } = useProfile();
   const navItems = profile === "parent" ? parentNavItems : childNavItems;
   const otherProfile: Profile = profile === 'parent' ? 'child' : 'parent';
+  const auth = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+      setProfile(null);
+      router.push('/login');
+      toast({ title: "Signed out successfully." });
+    } catch (error) {
+      console.error("Error signing out:", error);
+      toast({ title: "Error signing out.", variant: "destructive" });
+    }
+  }
 
   return (
     <>
@@ -73,11 +93,9 @@ export function AppSidebar({ profile }: { profile: Profile }) {
             {otherProfile === 'parent' ? <UserRound className="mr-2 h-4 w-4" /> : <Baby className="mr-2 h-4 w-4" />}
             Switch to {otherProfile === 'parent' ? 'Parent' : 'Child'} View
         </Button>
-        <Button variant="outline" asChild>
-          <Link href="/">
+        <Button variant="outline" onClick={handleSignOut}>
             <LogOut />
-            <span>Switch Profile</span>
-          </Link>
+            <span>Sign Out</span>
         </Button>
       </SidebarFooter>
     </>
