@@ -19,7 +19,7 @@ const CreateChildAccountInputSchema = z.object({
   username: z.string().min(3),
   firstName: z.string().min(1),
   age: z.number().min(3),
-  pin: z.string().length(4),
+  password: z.string().min(6),
 });
 export type CreateChildAccountInput = z.infer<typeof CreateChildAccountInputSchema>;
 
@@ -40,7 +40,6 @@ if (!getApps().length) {
 }
 
 const DUMMY_DOMAIN = "safenest.child";
-const DUMMY_PASSWORD = "dummyPassword123";
 
 export async function createChildAccount(
   input: CreateChildAccountInput
@@ -60,17 +59,13 @@ const createChildAccountFlow = ai.defineFlow(
       const firestore = getFirestore(adminApp);
       const auth = getAuth(adminApp);
       
-      // For initial signup, we don't need to validate the PIN anymore.
-      // The PIN will be used later for account linking.
-      
-      // 1. Create child auth user
       const email = `${input.username.toLowerCase()}@${DUMMY_DOMAIN}`;
 
       let userRecord;
       try {
         userRecord = await auth.createUser({
           email: email,
-          password: DUMMY_PASSWORD,
+          password: input.password,
           displayName: input.firstName,
         });
       } catch (error: any) {
@@ -86,13 +81,12 @@ const createChildAccountFlow = ai.defineFlow(
         };
       }
 
-      // 2. Create child document in Firestore, without a parentId initially
       const childData = {
         id: userRecord.uid,
         username: input.username,
         firstName: input.firstName,
         age: input.age,
-        parentId: null, // This will be set after the PIN is entered post-login
+        parentId: null,
       };
 
       await firestore.collection("children").doc(userRecord.uid).set(childData);
@@ -105,7 +99,6 @@ const createChildAccountFlow = ai.defineFlow(
     } catch (error: any)
      {
       console.error("Error in createChildAccountFlow:", error);
-      // Check for specific auth errors from the environment
       if (error.code === 'app/invalid-credential' || (error.message && error.message.includes('Could not refresh access token'))) {
          return {
             success: false,

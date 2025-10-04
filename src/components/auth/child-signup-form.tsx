@@ -23,13 +23,18 @@ import { createChildAccount } from "@/ai/flows/create-child-account";
 import { signInWithEmailAndPassword } from "firebase/auth";
 
 const DUMMY_DOMAIN = "safenest.child";
-const DUMMY_PASSWORD = "dummyPassword123";
 
 const formSchema = z.object({
     username: z.string().min(3, { message: "Username must be at least 3 characters." }),
     firstName: z.string().min(1, { message: "First name is required." }),
     age: z.coerce.number().min(3, {message: "Must be at least 3 years old."}),
+    password: z.string().min(6, { message: "Password must be at least 6 characters." }),
+    confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ["confirmPassword"],
 });
+
 
 export function ChildSignupForm() {
   const { toast } = useToast();
@@ -42,16 +47,19 @@ export function ChildSignupForm() {
         username: "",
         firstName: "",
         age: "" as any,
+        password: "",
+        confirmPassword: "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-        // The PIN is no longer required for initial signup
         const result = await createChildAccount({
-            ...values,
-            pin: "0000" // Pass a dummy PIN, flow will ignore it
+            username: values.username,
+            firstName: values.firstName,
+            age: values.age,
+            password: values.password
         });
 
         if (!result.success) {
@@ -64,12 +72,10 @@ export function ChildSignupForm() {
             return;
         }
         
-        // After successful creation via flow, log the user in
         const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
-        await signInWithEmailAndPassword(auth, email, DUMMY_PASSWORD);
+        await signInWithEmailAndPassword(auth, email, values.password);
 
         toast({ title: "Welcome to SafeNest!", description: "Your account is ready." });
-        // Redirect is handled by the signup page's useEffect
 
     } catch (error: any) {
       console.error("Child signup failed:", error);
@@ -120,7 +126,33 @@ export function ChildSignupForm() {
             <FormItem>
               <FormLabel>Age</FormLabel>
               <FormControl>
-                <Input type="number" placeholder="8" {...field} />
+                <Input type="number" placeholder="8" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+         <FormField
+          control={form.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Password</FormLabel>
+              <FormControl>
+                <Input type="password" placeholder="••••••••" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="confirmPassword"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Confirm Password</FormLabel>
+              <FormControl>
+                <Input type="password" placeholder="••••••••" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

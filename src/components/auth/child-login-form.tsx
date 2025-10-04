@@ -21,14 +21,11 @@ import { signInWithEmailAndPassword } from "firebase/auth";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
-// NOTE: Firebase Auth doesn't support username-only login out of the box.
-// We'll create an email from the username and use a dummy password.
-// This is a simplification for this app. A real app might use a more complex auth system.
 const DUMMY_DOMAIN = "safenest.child";
-const DUMMY_PASSWORD = "dummyPassword123";
 
 const formSchema = z.object({
   username: z.string().min(3, { message: "Username must be at least 3 characters." }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
 });
 
 export function ChildLoginForm() {
@@ -40,6 +37,7 @@ export function ChildLoginForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       username: "",
+      password: "",
     },
   });
 
@@ -48,7 +46,7 @@ export function ChildLoginForm() {
     const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
 
     try {
-      await signInWithEmailAndPassword(auth, email, DUMMY_PASSWORD);
+      await signInWithEmailAndPassword(auth, email, values.password);
       toast({ title: "Welcome back!" });
       // Redirect is handled by the login page's useEffect
     } catch (error: any) {
@@ -56,7 +54,7 @@ export function ChildLoginForm() {
       if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
         toast({
             title: "Login Failed",
-            description: "We couldn't find an account with that username. Please check and try again.",
+            description: "We couldn't find an account with that username or password. Please check and try again.",
             variant: "destructive",
         });
       } else {
@@ -82,6 +80,19 @@ export function ChildLoginForm() {
               <FormLabel>Username</FormLabel>
               <FormControl>
                 <Input placeholder="your-username" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Password</FormLabel>
+              <FormControl>
+                <Input type="password" placeholder="••••••••" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

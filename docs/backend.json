@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Parent": {
@@ -58,16 +59,15 @@
           "description": "The age of the child."
         },
         "parentId": {
-          "type": "string",
-          "description": "Reference to Parent. (Relationship: Parent 1:N Child)"
+          "type": ["string", "null"],
+          "description": "Reference to Parent. (Relationship: Parent 1:N Child). Can be null until linked."
         }
       },
       "required": [
         "id",
         "username",
         "firstName",
-        "age",
-        "parentId"
+        "age"
       ]
     },
     "CreateChildAccount": {
@@ -85,11 +85,11 @@
         "age": {
           "type": "number"
         },
-        "pin": {
+        "password": {
           "type": "string"
         }
       },
-      "required": ["username", "firstName", "age", "pin"]
+      "required": ["username", "firstName", "age", "password"]
     }
   },
   "auth": {
