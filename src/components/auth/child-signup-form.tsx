@@ -45,7 +45,7 @@ export function ChildSignupForm() {
     defaultValues: {
         username: "",
         firstName: "",
-        age: "" as any,
+        age: "",
         pin: ""
     },
   });
