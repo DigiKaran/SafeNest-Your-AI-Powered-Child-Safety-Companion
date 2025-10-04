@@ -16,11 +16,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { useAuth, useFirestore, setDocumentNonBlocking, errorEmitter, FirestorePermissionError } from "@/firebase";
+import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, collection, getDocs, query, where } from "firebase/firestore";
+import { doc } from "firebase/firestore";
+import { createChildAccount } from "@/ai/flows/create-child-account";
+
 
 const DUMMY_DOMAIN = "safenest.child";
 
@@ -56,21 +58,18 @@ export function ChildSignupForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-        // 1. Check if username is unique on the client
-        const childrenRef = collection(firestore, "children");
-        const q = query(childrenRef, where("username", "==", values.username));
-        const querySnapshot = await getDocs(q);
-
-        if (!querySnapshot.empty) {
-             toast({
+        // 1. Check for unique username using the Genkit flow
+        const uniqueCheck = await createChildAccount({ username: values.username });
+        if (!uniqueCheck.isUnique) {
+            toast({
                 title: "Signup Failed",
-                description: "That username is already taken. Please choose another one.",
+                description: uniqueCheck.error || "That username is already taken. Please choose another one.",
                 variant: "destructive",
             });
             setLoading(false);
             return;
         }
-        
+
         // 2. Create user in Auth
         const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
         const userCredential = await createUserWithEmailAndPassword(auth, email, values.password);
@@ -92,16 +91,7 @@ export function ChildSignupForm() {
 
     } catch (error: any) {
       console.error("Child signup failed:", error);
-      
-      // This is a Firestore security rule error during the unique username check
-      if (error.code === 'permission-denied') {
-        const contextualError = new FirestorePermissionError({
-          operation: 'list', // getDocs is a 'list' operation
-          path: 'children',
-        });
-        errorEmitter.emit('permission-error', contextualError);
-      }
-      else if (error.code === 'auth/weak-password') {
+      if (error.code === 'auth/weak-password') {
          toast({
             title: "Signup Failed",
             description: "Your password is too weak. Please choose a stronger password.",
