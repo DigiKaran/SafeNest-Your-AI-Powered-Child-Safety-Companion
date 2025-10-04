@@ -74,6 +74,34 @@ const voiceAssistantForKidsFlow = ai.defineFlow(
   async input => {
     const {output: textResponse} = await prompt(input);
 
+    if (!textResponse) {
+      const fallbackResponse = "I'm not sure how to answer that. Can you ask me something else?";
+      const { media } = await ai.generate({
+        model: 'googleai/gemini-2.5-flash-preview-tts',
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
+          },
+        },
+        prompt: fallbackResponse,
+      });
+      if (!media) {
+        throw new Error('no media returned');
+      }
+      const audioBuffer = Buffer.from(
+        media.url.substring(media.url.indexOf(',') + 1),
+        'base64'
+      );
+      const audio = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
+      return {
+        response: fallbackResponse,
+        audio: audio,
+      };
+    }
+
     const { media } = await ai.generate({
       model: 'googleai/gemini-2.5-flash-preview-tts',
       config: {
