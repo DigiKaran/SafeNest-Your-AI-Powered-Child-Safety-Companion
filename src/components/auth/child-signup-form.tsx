@@ -49,7 +49,7 @@ export function ChildSignupForm() {
     defaultValues: {
         username: "",
         firstName: "",
-        age: "",
+        age: "" as any,
         password: "",
         confirmPassword: "",
     },
@@ -95,6 +95,12 @@ export function ChildSignupForm() {
          toast({
             title: "Signup Failed",
             description: "Your password is too weak. Please choose a stronger password.",
+            variant: "destructive",
+        });
+      } else if (error.message?.includes('500')) {
+         toast({
+            title: "Signup Failed",
+            description: "There was a problem creating your account. Please try again later.",
             variant: "destructive",
         });
       } else {
