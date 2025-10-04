@@ -16,11 +16,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { useAuth } from "@/firebase";
+import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { createChildAccount } from "@/ai/flows/create-child-account";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { doc, collection, getDocs, query, where } from "firebase/firestore";
 
 const DUMMY_DOMAIN = "safenest.child";
 
@@ -39,6 +39,7 @@ const formSchema = z.object({
 export function ChildSignupForm() {
   const { toast } = useToast();
   const auth = useAuth();
+  const firestore = useFirestore();
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -55,35 +56,56 @@ export function ChildSignupForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-        const result = await createChildAccount({
-            username: values.username,
-            firstName: values.firstName,
-            age: values.age,
-            password: values.password
-        });
+        // 1. Check if username is unique on the client
+        const childrenRef = collection(firestore, "children");
+        const q = query(childrenRef, where("username", "==", values.username));
+        const querySnapshot = await getDocs(q);
 
-        if (!result.success) {
-            toast({
+        if (!querySnapshot.empty) {
+             toast({
                 title: "Signup Failed",
-                description: result.error,
+                description: "That username is already taken. Please choose another one.",
                 variant: "destructive",
             });
             setLoading(false);
             return;
         }
         
+        // 2. Create user in Auth
         const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
-        await signInWithEmailAndPassword(auth, email, values.password);
+        const userCredential = await createUserWithEmailAndPassword(auth, email, values.password);
+        const user = userCredential.user;
+
+        // 3. Create child document in Firestore
+        const childData = {
+            id: user.uid,
+            username: values.username,
+            firstName: values.firstName,
+            age: values.age,
+            parentId: null, // Starts unlinked
+        };
+        const childDocRef = doc(firestore, "children", user.uid);
+        setDocumentNonBlocking(childDocRef, childData, { merge: false });
 
         toast({ title: "Welcome to SafeNest!", description: "Your account is ready." });
+        // The page's useEffect will handle the redirect on successful auth state change
 
     } catch (error: any) {
       console.error("Child signup failed:", error);
-      toast({
-          title: "Signup Failed",
-          description: "An unexpected error occurred. Please try again later.",
-          variant: "destructive",
-      });
+      // Handle other errors, like weak password from Firebase Auth
+      if (error.code === 'auth/weak-password') {
+         toast({
+            title: "Signup Failed",
+            description: "Your password is too weak. Please choose a stronger password.",
+            variant: "destructive",
+        });
+      } else {
+        toast({
+            title: "Signup Failed",
+            description: error.message || "An unexpected error occurred. Please try again later.",
+            variant: "destructive",
+        });
+      }
     } finally {
         setLoading(false);
     }
@@ -126,7 +148,7 @@ export function ChildSignupForm() {
             <FormItem>
               <FormLabel>Age</FormLabel>
               <FormControl>
-                <Input type="number" placeholder="8" {...field} onChange={e => field.onChange(e.target.valueAsNumber)} />
+                <Input type="number" placeholder="8" {...field} onChange={e => field.onChange(e.target.valueAsNumber || '')} />
               </FormControl>
               <FormMessage />
             </FormItem>
