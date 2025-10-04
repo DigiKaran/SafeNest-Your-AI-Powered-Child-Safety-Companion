@@ -16,11 +16,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
+import { useAuth, useFirestore } from "@/firebase";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc } from "firebase/firestore";
+import { doc, setDoc } from "firebase/firestore";
 import { createChildAccount } from "@/ai/flows/create-child-account";
 
 
@@ -58,24 +58,29 @@ export function ChildSignupForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-        // 1. Check for unique username using the Genkit flow
+        // 1. Check for unique username using the simplified Genkit flow
         const uniqueCheck = await createChildAccount({ username: values.username });
+
         if (!uniqueCheck.isUnique) {
             toast({
                 title: "Signup Failed",
                 description: uniqueCheck.error || "That username is already taken. Please choose another one.",
                 variant: "destructive",
             });
+            form.setError("username", {
+                type: "manual",
+                message: "That username is already taken.",
+            });
             setLoading(false);
             return;
         }
 
-        // 2. Create user in Auth
+        // 2. Create user in Auth (client-side)
         const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
         const userCredential = await createUserWithEmailAndPassword(auth, email, values.password);
         const user = userCredential.user;
 
-        // 3. Create child document in Firestore
+        // 3. Create child document in Firestore (client-side)
         const childData = {
             id: user.uid,
             username: values.username,
@@ -97,10 +102,10 @@ export function ChildSignupForm() {
             description: "Your password is too weak. Please choose a stronger password.",
             variant: "destructive",
         });
-      } else if (error.message?.includes('500')) {
+      } else if (error.message?.includes('UNKNOWN')) {
          toast({
             title: "Signup Failed",
-            description: "There was a problem creating your account. Please try again later.",
+            description: "There was a server problem creating your account. Please try again later.",
             variant: "destructive",
         });
       } else {
@@ -152,7 +157,7 @@ export function ChildSignupForm() {
             <FormItem>
               <FormLabel>Age</FormLabel>
               <FormControl>
-                <Input type="number" placeholder="8" {...field} onChange={e => field.onChange(e.target.valueAsNumber || '')} />
+                <Input type="number" placeholder="8" {...field} onChange={e => field.onChange(e.target.valueAsNumber || '')} value={field.value || ""} />
               </FormControl>
               <FormMessage />
             </FormItem>
