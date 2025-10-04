@@ -16,10 +16,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
+import { useAuth, useFirestore, setDocumentNonBlocking, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, collection, getDocs, query, where } from "firebase/firestore";
 
 const DUMMY_DOMAIN = "safenest.child";
@@ -47,7 +47,7 @@ export function ChildSignupForm() {
     defaultValues: {
         username: "",
         firstName: "",
-        age: "" as any,
+        age: "",
         password: "",
         confirmPassword: "",
     },
@@ -92,8 +92,16 @@ export function ChildSignupForm() {
 
     } catch (error: any) {
       console.error("Child signup failed:", error);
-      // Handle other errors, like weak password from Firebase Auth
-      if (error.code === 'auth/weak-password') {
+      
+      // This is a Firestore security rule error during the unique username check
+      if (error.code === 'permission-denied') {
+        const contextualError = new FirestorePermissionError({
+          operation: 'list', // getDocs is a 'list' operation
+          path: 'children',
+        });
+        errorEmitter.emit('permission-error', contextualError);
+      }
+      else if (error.code === 'auth/weak-password') {
          toast({
             title: "Signup Failed",
             description: "Your password is too weak. Please choose a stronger password.",
