@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useRef, FormEvent } from "react";
+import { useState, useRef, FormEvent, useEffect } from "react";
 import {
   voiceAssistantForKids,
   type VoiceAssistantForKidsOutput,
 } from "@/ai/flows/voice-assistant-for-kids";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Bot, User, CornerDownLeft, Loader2, PlayCircle } from "lucide-react";
+import { Bot, User, CornerDownLeft, Loader2, PlayCircle, PauseCircle } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import ReactMarkdown from "react-markdown";
 
 interface Message {
   role: "user" | "assistant";
@@ -26,12 +27,41 @@ export function VoiceAssistant() {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
-  const handlePlayAudio = (audioDataUri: string) => {
-    if (audioRef.current) {
-      audioRef.current.src = audioDataUri;
-      audioRef.current.play();
+  useEffect(() => {
+    const audioElement = audioRef.current;
+    if (!audioElement) return;
+
+    const handlePlay = () => setIsPlaying(true);
+    const handlePause = () => setIsPlaying(false);
+    const handleEnded = () => setIsPlaying(false);
+
+    audioElement.addEventListener("play", handlePlay);
+    audioElement.addEventListener("pause", handlePause);
+    audioElement.addEventListener("ended", handleEnded);
+
+    return () => {
+      audioElement.removeEventListener("play", handlePlay);
+      audioElement.removeEventListener("pause", handlePause);
+      audioElement.removeEventListener("ended", handleEnded);
+    };
+  }, []);
+
+  const handlePlayPauseAudio = (audioDataUri: string) => {
+    const audioElement = audioRef.current;
+    if (!audioElement) return;
+
+    if (currentAudio === audioDataUri && isPlaying) {
+      audioElement.pause();
+    } else {
+      if (currentAudio !== audioDataUri) {
+        audioElement.src = audioDataUri;
+        setCurrentAudio(audioDataUri);
+      }
+      audioElement.play();
     }
   };
 
@@ -54,7 +84,14 @@ export function VoiceAssistant() {
         audio: result.audio,
       };
       setMessages((prev) => [...prev, assistantMessage]);
-      handlePlayAudio(result.audio);
+      
+      const audioElement = audioRef.current;
+      if (audioElement && result.audio) {
+        audioElement.src = result.audio;
+        setCurrentAudio(result.audio);
+        audioElement.play();
+      }
+
     } catch (error) {
       console.error("Error with voice assistant:", error);
       const errorMessage: Message = {
@@ -86,22 +123,30 @@ export function VoiceAssistant() {
                 </Avatar>
               )}
               <div
-                className={`rounded-lg p-3 max-w-md ${
+                className={`rounded-lg p-3 max-w-md prose prose-sm ${
                   message.role === "user"
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted"
                 }`}
               >
-                <p>{message.text}</p>
+                <ReactMarkdown
+                  components={{
+                    p: ({node, ...props}) => <p className="my-0" {...props} />,
+                  }}
+                >{message.text}</ReactMarkdown>
                 {message.audio && (
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => handlePlayAudio(message.audio!)}
-                    className="mt-2"
+                    onClick={() => handlePlayPauseAudio(message.audio!)}
+                    className="mt-2 -ml-2"
                   >
-                    <PlayCircle className="mr-2 h-4 w-4" />
-                    Play Sound
+                    {isPlaying && currentAudio === message.audio ? (
+                      <PauseCircle className="mr-2 h-4 w-4" />
+                    ) : (
+                      <PlayCircle className="mr-2 h-4 w-4" />
+                    )}
+                    {isPlaying && currentAudio === message.audio ? "Pause" : "Play"} Sound
                   </Button>
                 )}
               </div>
