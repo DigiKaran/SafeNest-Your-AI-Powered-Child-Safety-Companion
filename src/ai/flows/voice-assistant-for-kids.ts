@@ -29,7 +29,7 @@ export async function voiceAssistantForKids(input: VoiceAssistantForKidsInput): 
 const prompt = ai.definePrompt({
   name: 'voiceAssistantForKidsPrompt',
   input: {schema: VoiceAssistantForKidsInputSchema},
-  output: {schema: z.string().describe('The response from the voice assistant.')},
+  output: {schema: z.string().nullable().describe('The response from the voice assistant.')},
   prompt: `You are a helpful voice assistant for kids. Your name is Safey.
 
   Answer the following question from the child:
