@@ -11,10 +11,9 @@ import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 // We need to use the Firebase Admin SDK to create users from the server
-import { initializeApp, getApps, App, type ServiceAccount } from 'firebase-admin/app';
+import { initializeApp, getApps, App } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
-import { firebaseConfig } from '@/firebase/config';
+import { getFirestore } from 'firebase-admin/firestore';
 
 const CreateChildAccountInputSchema = z.object({
   username: z.string().min(3),
@@ -34,9 +33,7 @@ export type CreateChildAccountOutput = z.infer<typeof CreateChildAccountOutputSc
 
 let adminApp: App;
 if (!getApps().length) {
-  // In a development environment, we use the GOOGLE_APPLICATION_CREDENTIALS
-  // environment variable to authenticate. In a production App Hosting environment,
-  // the credentials are automatically provided.
+  // In a production App Hosting environment, the credentials are automatically provided.
   adminApp = initializeApp();
 } else {
   adminApp = getApps()[0];
@@ -65,7 +62,7 @@ const createChildAccountFlow = ai.defineFlow(
 
       // 1. Find parent with the given PIN
       const parentsRef = firestore.collection("parents");
-      const q = parentsRef.where("childPin", "==", input.pin);
+      const q = parentsRef.where("childPin", "==", input.pin).limit(1);
       const querySnapshot = await q.get();
 
       if (querySnapshot.empty) {
@@ -117,8 +114,16 @@ const createChildAccountFlow = ai.defineFlow(
         uid: userRecord.uid,
       };
 
-    } catch (error: any) {
+    } catch (error: any)
+     {
       console.error("Error in createChildAccountFlow:", error);
+      // Check for specific auth errors from the environment
+      if (error.code === 'app/invalid-credential' || (error.message && error.message.includes('Could not refresh access token'))) {
+         return {
+            success: false,
+            error: "There's an authentication issue on the server. Please try again later.",
+          };
+      }
       return {
         success: false,
         error: error.message || "An unexpected server error occurred.",
