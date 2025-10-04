@@ -1,1 +1,7 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/detect-suspicious-activity.ts';
+import '@/ai/flows/filter-unsafe-content.ts';
+import '@/ai/flows/personalized-learning-path.ts';
+import '@/ai/flows/voice-assistant-for-kids.ts';

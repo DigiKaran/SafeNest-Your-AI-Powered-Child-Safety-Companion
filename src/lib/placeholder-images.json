@@ -1,3 +1,52 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "game-logic",
+      "description": "Logic puzzle game",
+      "imageUrl": "https://images.unsplash.com/photo-1710276965349-5f61f9c96aeb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxsb2dpYyUyMHB1enpsZXxlbnwwfHx8fDE3NTk1OTU5MTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "logic puzzle"
+    },
+    {
+      "id": "game-memory",
+      "description": "Memory matching game",
+      "imageUrl": "https://images.unsplash.com/photo-1629265339808-9b5849d71bbb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxtZW1vcnklMjBnYW1lfGVufDB8fHx8MTc1OTQ5MzI3NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "memory game"
+    },
+    {
+      "id": "game-problem-solving",
+      "description": "Problem solving adventure game",
+      "imageUrl": "https://images.unsplash.com/photo-1684773585761-fde68b4ece42?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8YWR2ZW50dXJlJTIwcHV6emxlfGVufDB8fHx8MTc1OTU5NTkxOHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "adventure puzzle"
+    },
+    {
+      "id": "game-creativity",
+      "description": "Creative drawing game",
+      "imageUrl": "https://images.unsplash.com/photo-1488274319148-051ed60a9404?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjcmVhdGl2ZSUyMGRyYXdpbmd8ZW58MHx8fHwxNzU5NTk1OTE4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "creative drawing"
+    },
+    {
+      "id": "content-science",
+      "description": "Educational video about space",
+      "imageUrl": "https://images.unsplash.com/photo-1732811798242-6d31a6164660?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxzcGFjZSUyMGNhcnRvb258ZW58MHx8fHwxNzU5NTk1OTE4fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "space cartoon"
+    },
+    {
+      "id": "content-animals",
+      "description": "Story about jungle animals",
+      "imageUrl": "https://images.unsplash.com/photo-1567360615751-58281b426a5a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxqdW5nbGUlMjBhbmltYWxzfGVufDB8fHx8MTc1OTU4NzE2NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "jungle animals"
+    },
+    {
+      "id": "content-history",
+      "description": "Fun history lesson",
+      "imageUrl": "https://images.unsplash.com/photo-1650521552472-28ee8c3349b5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxoaXN0b3J5JTIwY2FydG9vbnxlbnwwfHx8fDE3NTk1OTU5MTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "history cartoon"
+    },
+    {
+      "id": "content-art",
+      "description": "DIY art and craft tutorial",
+      "imageUrl": "https://images.unsplash.com/photo-1695747003752-099eb12b9b74?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxhcnQlMjBjcmFmdHxlbnwwfHx8fDE3NTk1OTU5MTh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "art craft"
+    }
+  ]
 }
