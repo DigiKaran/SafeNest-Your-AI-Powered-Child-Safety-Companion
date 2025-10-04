@@ -99,7 +99,7 @@ const createChildAccountFlow = ai.defineFlow(
     } catch (error: any)
      {
       console.error("Error in createChildAccountFlow:", error);
-      if (error.code === 'app/invalid-credential' || (error.message && error.message.includes('Could not refresh access token'))) {
+      if (error.code === 'app/invalid-credential' || (error.message && error.message.includes('Could not refresh access token')) || (error.message && error.message.includes('Missing error payload'))) {
          return {
             success: false,
             error: "There's an authentication issue on the server. Please try again later.",
