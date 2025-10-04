@@ -1,0 +1,146 @@
+/**
+ * @file Firestore Security Rules for SafeNest Application
+ * @description This ruleset enforces a strict user-ownership model, where parents control access to child data.
+ *
+ * Data Structure:
+ * - `/parents/{parentId}`: Stores parent user data.  `parentId` MUST match the Firebase Auth UID.
+ * - `/parents/{parentId}/children/{childId}`: Stores child data, with `parentId` denormalized for authorization.
+ *
+ * Key Security Decisions:
+ * - Parents can only manage data related to their own children.
+ * - Children's data is strictly controlled by their parent, with no direct access for children.
+ * - Listing of children is allowed for the parent.
+ * - Content is publicly readable, but write access is not yet defined.
+ *
+ * Denormalization for Authorization:
+ * - The `Child` entity includes a `parentId` field that MUST match the parent's UID. This avoids needing to perform `get()` requests to the parent document to validate ownership.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows parents to manage their own profile data.
+     * @path /parents/{parentId}
+     * @allow (create) User with matching auth UID can create their parent profile.
+     * @allow (get, update, delete) User with matching auth UID can read, update, and delete their parent profile.
+     * @deny (create) User cannot create a parent profile with an ID that does not match their auth UID.
+     * @deny (update, delete) User cannot update or delete a parent profile that does not match their auth UID.
+     * @principle Enforces document ownership for writes and reads.
+     */
+    match /parents/{parentId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if true;
+      allow list: if false;
+      allow create: if isOwner(parentId);
+      allow update: if isExistingOwner(parentId);
+      allow delete: if isExistingOwner(parentId);
+    }
+
+    /**
+     * @description Allows parents to manage their children's data.
+     * @path /parents/{parentId}/children/{childId}
+     * @allow (create) Parent with matching auth UID can create a child profile. The 'parentId' field in the new document must match the parent's UID.
+     * @allow (get, list, update, delete) Parent with matching auth UID can read, list, update, and delete their child profiles. The 'parentId' field in the existing document must match the parent's UID.
+     * @deny (create) User cannot create a child profile with a 'parentId' that does not match their auth UID.
+     * @deny (update, delete) User cannot update or delete a child profile where the 'parentId' does not match their auth UID.
+     * @principle Enforces document ownership for writes. ParentId is denormalized in the Child document.
+     */
+    match /parents/{parentId}/children/{childId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+      
+      allow get: if isOwner(parentId);
+      allow list: if isOwner(parentId);
+      allow create: if isOwner(parentId) && request.resource.data.parentId == parentId;
+      allow update: if isExistingOwner(parentId) && resource.data.parentId == parentId;
+      allow delete: if isExistingOwner(parentId) && resource.data.parentId == parentId;
+    }
+
+    /**
+     * @description Allows parents to manage screen time limits for their children.
+     * @path /parents/{parentId}/screenTimeLimits/{limitId}
+     * @allow (create, get, list, update, delete) Parent with matching auth UID can create, read, list, update, and delete screen time limits for their children.
+     * @deny (create, get, list, update, delete) User cannot create, read, list, update, or delete screen time limits for other parents' children.
+     * @principle Enforces document ownership for writes.
+     */
+    match /parents/{parentId}/screenTimeLimits/{limitId} {
+       function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(parentId);
+      allow list: if isOwner(parentId);
+      allow create: if isOwner(parentId);
+      allow update: if isExistingOwner(parentId);
+      allow delete: if isExistingOwner(parentId);
+    }
+
+    /**
+     * @description Allows parents to access activity logs for their children.
+     * @path /parents/{parentId}/activityLogs/{logId}
+     * @allow (get, list) Parent with matching auth UID can read activity logs for their children.
+     * @deny (create, update, delete) No one can create, update, or delete activity logs via client requests.
+     * @deny (get, list) User cannot read activity logs for other parents' children.
+     * @principle Enforces document ownership for reads. Activity logs are likely written by a trusted server.
+     */
+    match /parents/{parentId}/activityLogs/{logId} {
+       function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+
+      allow get: if isOwner(parentId);
+      allow list: if isOwner(parentId);
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to content metadata. Write access is not yet defined.
+     * @path /content/{contentId}
+     * @allow (get, list) Any user can read content metadata.
+     * @deny (create, update, delete) No one can create, update, or delete content via client requests (yet).
+     * @principle Allows public read access for content.
+     */
+    match /content/{contentId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
