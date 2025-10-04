@@ -71,7 +71,7 @@ export function ParentSignupForm() {
         };
 
         const parentDocRef = doc(firestore, "parents", user.uid);
-        setDocumentNonBlocking(parentDocRef, parentData, {});
+        setDocumentNonBlocking(parentDocRef, parentData, { merge: false });
 
         toast({ title: "Account created successfully!", description: "You are now logged in." });
         // Redirect is handled by the signup page's useEffect

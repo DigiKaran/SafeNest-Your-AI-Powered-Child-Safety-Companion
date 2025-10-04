@@ -86,7 +86,7 @@ export function ChildSignupForm() {
         };
 
         const childDocRef = doc(firestore, "children", user.uid);
-        setDocumentNonBlocking(childDocRef, childData, {});
+        setDocumentNonBlocking(childDocRef, childData, { merge: false });
         
         toast({ title: "Welcome to SafeNest!", description: "Your account is ready." });
         // Redirect is handled by the signup page's useEffect
