@@ -29,7 +29,6 @@ const formSchema = z.object({
     username: z.string().min(3, { message: "Username must be at least 3 characters." }),
     firstName: z.string().min(1, { message: "First name is required." }),
     age: z.coerce.number().min(3, {message: "Must be at least 3 years old."}),
-    pin: z.string().length(4, { message: "PIN must be 4 digits." }),
 });
 
 export function ChildSignupForm() {
@@ -43,14 +42,17 @@ export function ChildSignupForm() {
         username: "",
         firstName: "",
         age: "" as any,
-        pin: ""
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-        const result = await createChildAccount(values);
+        // The PIN is no longer required for initial signup
+        const result = await createChildAccount({
+            ...values,
+            pin: "0000" // Pass a dummy PIN, flow will ignore it
+        });
 
         if (!result.success) {
             toast({
@@ -119,19 +121,6 @@ export function ChildSignupForm() {
               <FormLabel>Age</FormLabel>
               <FormControl>
                 <Input type="number" placeholder="8" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="pin"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Parent's 4-Digit PIN</FormLabel>
-              <FormControl>
-                <Input type="number" placeholder="••••" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

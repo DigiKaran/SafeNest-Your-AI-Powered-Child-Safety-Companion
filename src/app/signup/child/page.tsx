@@ -34,10 +34,10 @@ export default function ChildSignupPage() {
         <Card>
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-headline">
-              Create a Child Account
+              Create Your Account
             </CardTitle>
             <CardDescription>
-              Enter your details and the secret PIN from your parent.
+              Choose a username and tell us your name to get started.
             </CardDescription>
           </CardHeader>
           <CardContent>

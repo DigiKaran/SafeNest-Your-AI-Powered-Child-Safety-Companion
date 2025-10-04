@@ -59,23 +59,11 @@ const createChildAccountFlow = ai.defineFlow(
     try {
       const firestore = getFirestore(adminApp);
       const auth = getAuth(adminApp);
-
-      // 1. Find parent with the given PIN
-      const parentsRef = firestore.collection("parents");
-      const q = parentsRef.where("childPin", "==", input.pin).limit(1);
-      const querySnapshot = await q.get();
-
-      if (querySnapshot.empty) {
-        return {
-          success: false,
-          error: "Invalid PIN. Could not find a parent with that PIN. Please check and try again.",
-        };
-      }
-
-      const parentDoc = querySnapshot.docs[0];
-      const parentId = parentDoc.id;
-
-      // 2. Create child auth user
+      
+      // For initial signup, we don't need to validate the PIN anymore.
+      // The PIN will be used later for account linking.
+      
+      // 1. Create child auth user
       const email = `${input.username.toLowerCase()}@${DUMMY_DOMAIN}`;
 
       let userRecord;
@@ -98,13 +86,13 @@ const createChildAccountFlow = ai.defineFlow(
         };
       }
 
-      // 3. Create child document in Firestore
+      // 2. Create child document in Firestore, without a parentId initially
       const childData = {
         id: userRecord.uid,
         username: input.username,
         firstName: input.firstName,
         age: input.age,
-        parentId: parentId,
+        parentId: null, // This will be set after the PIN is entered post-login
       };
 
       await firestore.collection("children").doc(userRecord.uid).set(childData);

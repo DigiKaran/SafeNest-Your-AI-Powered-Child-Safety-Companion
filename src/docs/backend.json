@@ -1,0 +1,116 @@
+
+{
+  "entities": {
+    "Parent": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Parent",
+      "type": "object",
+      "description": "Represents a parent user in the SafeNest application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Parent entity (Firebase Auth UID)."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the parent."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the parent."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the parent.",
+          "format": "email"
+        },
+        "childPin": {
+            "type": "string",
+            "description": "A 4-digit PIN for linking a child's account."
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email"
+      ]
+    },
+    "Child": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Child",
+      "type": "object",
+      "description": "Represents a child user in the SafeNest application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Child entity (Firebase Auth UID)."
+        },
+        "username": {
+            "type": "string",
+            "description": "The child's username."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the child."
+        },
+        "age": {
+          "type": "number",
+          "description": "The age of the child."
+        },
+        "parentId": {
+          "type": ["string", "null"],
+          "description": "Reference to Parent. (Relationship: Parent 1:N Child). Can be null until linked."
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "firstName",
+        "age"
+      ]
+    },
+    "CreateChildAccount": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Create Child Account",
+      "type": "object",
+      "description": "Input for creating a new child account.",
+      "properties": {
+        "username": {
+          "type": "string"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "age": {
+          "type": "number"
+        },
+        "pin": {
+          "type": "string",
+          "description": "A dummy PIN for the new flow, will be ignored by the backend but is kept for schema compatibility."
+        }
+      },
+      "required": ["username", "firstName", "age", "pin"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "/parents/{parentId}": {
+        "schema": {
+            "$ref": "#/entities/Parent"
+        },
+        "description": "Stores parent user data. Parent documents are identified by their unique Firebase Auth UID."
+    },
+    "/children/{childId}": {
+        "schema": {
+            "$ref": "#/entities/Child"
+        },
+        "description": "Stores child user data. Child documents are identified by their unique Firebase Auth UID."
+    }
+  }
+}
