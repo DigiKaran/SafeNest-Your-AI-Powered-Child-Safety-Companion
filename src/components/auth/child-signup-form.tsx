@@ -16,14 +16,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import { collection, doc, getDocs, query, where } from "firebase/firestore";
+import { useAuth } from "@/firebase";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
+import { createChildAccount } from "@/ai/flows/create-child-account";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
-// NOTE: Firebase Auth doesn't support username-only login out of the box.
-// We'll create an email from the username and use a dummy password.
 const DUMMY_DOMAIN = "safenest.child";
 const DUMMY_PASSWORD = "dummyPassword123";
 
@@ -37,7 +35,6 @@ const formSchema = z.object({
 export function ChildSignupForm() {
   const { toast } = useToast();
   const auth = useAuth();
-  const firestore = useFirestore();
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -45,7 +42,7 @@ export function ChildSignupForm() {
     defaultValues: {
         username: "",
         firstName: "",
-        age: "",
+        age: "" as any,
         pin: ""
     },
   });
@@ -53,59 +50,32 @@ export function ChildSignupForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-        // 1. Find parent with the given PIN
-        const parentsRef = collection(firestore, "parents");
-        const q = query(parentsRef, where("childPin", "==", values.pin));
-        const querySnapshot = await getDocs(q);
+        const result = await createChildAccount(values);
 
-        if (querySnapshot.empty) {
+        if (!result.success) {
             toast({
-                title: "Invalid PIN",
-                description: "Could not find a parent with that PIN. Please check and try again.",
+                title: "Signup Failed",
+                description: result.error,
                 variant: "destructive",
             });
             setLoading(false);
             return;
         }
-
-        const parentDoc = querySnapshot.docs[0];
-        const parentId = parentDoc.id;
-
-        // 2. Create child auth user
-        const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
-        const userCredential = await createUserWithEmailAndPassword(auth, email, DUMMY_PASSWORD);
-        const user = userCredential.user;
-
-        // 3. Create child document in Firestore
-        const childData = {
-            id: user.uid,
-            username: values.username,
-            firstName: values.firstName,
-            age: values.age,
-            parentId: parentId,
-        };
-
-        const childDocRef = doc(firestore, "children", user.uid);
-        setDocumentNonBlocking(childDocRef, childData, { merge: false });
         
+        // After successful creation via flow, log the user in
+        const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
+        await signInWithEmailAndPassword(auth, email, DUMMY_PASSWORD);
+
         toast({ title: "Welcome to SafeNest!", description: "Your account is ready." });
         // Redirect is handled by the signup page's useEffect
 
     } catch (error: any) {
       console.error("Child signup failed:", error);
-       if (error.code === 'auth/email-already-in-use') {
-         toast({
-            title: "Username Taken",
-            description: "That username is already in use. Please choose another one.",
-            variant: "destructive",
-        });
-      } else {
-        toast({
-            title: "Signup Failed",
-            description: "An unexpected error occurred. Please try again later.",
-            variant: "destructive",
-        });
-      }
+      toast({
+          title: "Signup Failed",
+          description: "An unexpected error occurred. Please try again later.",
+          variant: "destructive",
+      });
     } finally {
         setLoading(false);
     }

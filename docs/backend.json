@@ -69,6 +69,27 @@
         "age",
         "parentId"
       ]
+    },
+    "CreateChildAccount": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Create Child Account",
+      "type": "object",
+      "description": "Input for creating a new child account.",
+      "properties": {
+        "username": {
+          "type": "string"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "age": {
+          "type": "number"
+        },
+        "pin": {
+          "type": "string"
+        }
+      },
+      "required": ["username", "firstName", "age", "pin"]
     }
   },
   "auth": {
