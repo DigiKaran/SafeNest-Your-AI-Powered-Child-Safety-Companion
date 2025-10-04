@@ -26,17 +26,6 @@ export async function voiceAssistantForKids(input: VoiceAssistantForKidsInput): 
   return voiceAssistantForKidsFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'voiceAssistantForKidsPrompt',
-  input: {schema: VoiceAssistantForKidsInputSchema},
-  prompt: `You are a helpful voice assistant for kids. Your name is Safey.
-
-  Answer the following question from the child:
-
-  {{{query}}}
-  `,
-});
-
 async function toWav(
   pcmData: Buffer,
   channels = 1,
@@ -71,7 +60,15 @@ const voiceAssistantForKidsFlow = ai.defineFlow(
     outputSchema: VoiceAssistantForKidsOutputSchema,
   },
   async input => {
-    const {output: textResponse} = await prompt(input);
+    const textGeneration = await ai.generate({
+      prompt: `You are a helpful voice assistant for kids. Your name is Safey.
+
+Answer the following question from the child:
+
+${input.query}`,
+    });
+
+    const textResponse = textGeneration.text;
 
     if (!textResponse) {
       const fallbackResponse = "I'm not sure how to answer that. Can you ask me something else?";
@@ -111,7 +108,7 @@ const voiceAssistantForKidsFlow = ai.defineFlow(
           },
         },
       },
-      prompt: textResponse as string,
+      prompt: textResponse,
     });
     if (!media) {
       throw new Error('no media returned');
@@ -123,7 +120,7 @@ const voiceAssistantForKidsFlow = ai.defineFlow(
     const audio = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
 
     return {
-      response: textResponse as string,
+      response: textResponse,
       audio: audio,
     };
   }
