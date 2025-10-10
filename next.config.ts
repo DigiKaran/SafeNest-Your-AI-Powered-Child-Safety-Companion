@@ -30,6 +30,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  experimental: {
+    // This is the fix for the Cross-Origin warning.
+    allowedDevOrigins: [
+      'https://9000-firebase-studio-1759594477855.cluster-ancjwrkgr5dvux4qug5rbzyc2y.cloudworkstations.dev',
+    ],
+  },
 };
 
 export default nextConfig;
