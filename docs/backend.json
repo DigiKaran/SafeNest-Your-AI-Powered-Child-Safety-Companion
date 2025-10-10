@@ -84,12 +84,9 @@
         },
         "age": {
           "type": "number"
-        },
-        "password": {
-          "type": "string"
         }
       },
-      "required": ["username", "firstName", "age", "password"]
+      "required": ["username", "firstName", "age"]
     }
   },
   "auth": {

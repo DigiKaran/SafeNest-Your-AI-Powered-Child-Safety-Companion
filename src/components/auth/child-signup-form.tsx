@@ -16,10 +16,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { useAuth, getFunctions, httpsCallable, signInWithCustomToken } from "@/firebase";
+import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { doc } from "firebase/firestore";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import type { CreateChildAccountInput } from "@/ai/flows/create-child-account";
+
+const DUMMY_DOMAIN = "safenest.child";
 
 const formSchema = z.object({
     username: z.string().min(3, { message: "Username must be at least 3 characters." }),
@@ -36,6 +39,7 @@ const formSchema = z.object({
 export function ChildSignupForm() {
   const { toast } = useToast();
   const auth = useAuth();
+  const firestore = useFirestore();
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -51,43 +55,31 @@ export function ChildSignupForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
+    const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
     try {
-        const functions = getFunctions();
-        const createChildAccountFunction = httpsCallable<CreateChildAccountInput, { token?: string; error?: string }>(functions, 'createChildAccount');
-        
-        const result = await createChildAccountFunction({
+        const userCredential = await createUserWithEmailAndPassword(auth, email, values.password);
+        const user = userCredential.user;
+
+        const childData = {
+            id: user.uid,
             username: values.username,
             firstName: values.firstName,
             age: values.age,
-            password: values.password,
-        });
+            parentId: null,
+        };
 
-        const { token, error } = result.data;
-
-        if (error || !token) {
-            toast({
-                title: "Signup Failed",
-                description: error || "An unexpected error occurred.",
-                variant: "destructive",
-            });
-            if (error?.includes("username")) {
-                form.setError("username", { type: "manual", message: error });
-            }
-            setLoading(false);
-            return;
-        }
-
-        // Sign in with the custom token
-        await signInWithCustomToken(auth, token);
+        const childDocRef = doc(firestore, "children", user.uid);
+        setDocumentNonBlocking(childDocRef, childData, { merge: false });
         
         toast({ title: "Welcome to SafeNest!", description: "Your account is ready." });
         // The page's useEffect will handle the redirect on successful auth state change
 
     } catch (error: any) {
       console.error("Child signup failed:", error);
-      let description = "An unexpected server error occurred. Please try again later.";
-      if (error.code === 'functions/unavailable') {
-        description = "The server is currently unavailable. Please try again in a few moments.";
+      let description = "An unexpected error occurred. Please try again later.";
+      if (error.code === 'auth/email-already-exists') {
+        description = "That username is already taken. Please choose another one.";
+        form.setError("username", { type: "manual", message: description });
       } else if (error.message) {
         description = error.message;
       }
