@@ -16,15 +16,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { useAuth, useFirestore } from "@/firebase";
+import { useAuth, getFunctions, httpsCallable, signInWithCustomToken } from "@/firebase";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
-import { createChildAccount } from "@/ai/flows/create-child-account";
-
-
-const DUMMY_DOMAIN = "safenest.child";
+import type { CreateChildAccountInput } from "@/ai/flows/create-child-account";
 
 const formSchema = z.object({
     username: z.string().min(3, { message: "Username must be at least 3 characters." }),
@@ -41,7 +36,6 @@ const formSchema = z.object({
 export function ChildSignupForm() {
   const { toast } = useToast();
   const auth = useAuth();
-  const firestore = useFirestore();
   const [loading, setLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -58,63 +52,50 @@ export function ChildSignupForm() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
-        // 1. Check for unique username using the simplified Genkit flow
-        const uniqueCheck = await createChildAccount({ username: values.username });
+        const functions = getFunctions();
+        const createChildAccountFunction = httpsCallable<CreateChildAccountInput, { token?: string; error?: string }>(functions, 'createChildAccount');
+        
+        const result = await createChildAccountFunction({
+            username: values.username,
+            firstName: values.firstName,
+            age: values.age,
+            password: values.password,
+        });
 
-        if (!uniqueCheck.isUnique) {
+        const { token, error } = result.data;
+
+        if (error || !token) {
             toast({
                 title: "Signup Failed",
-                description: uniqueCheck.error || "That username is already taken. Please choose another one.",
+                description: error || "An unexpected error occurred.",
                 variant: "destructive",
             });
-            form.setError("username", {
-                type: "manual",
-                message: "That username is already taken.",
-            });
+            if (error?.includes("username")) {
+                form.setError("username", { type: "manual", message: error });
+            }
             setLoading(false);
             return;
         }
 
-        // 2. Create user in Auth (client-side)
-        const email = `${values.username.toLowerCase()}@${DUMMY_DOMAIN}`;
-        const userCredential = await createUserWithEmailAndPassword(auth, email, values.password);
-        const user = userCredential.user;
-
-        // 3. Create child document in Firestore (client-side)
-        const childData = {
-            id: user.uid,
-            username: values.username,
-            firstName: values.firstName,
-            age: values.age,
-            parentId: null, // Starts unlinked
-        };
-        const childDocRef = doc(firestore, "children", user.uid);
-        await setDoc(childDocRef, childData, { merge: false });
-
+        // Sign in with the custom token
+        await signInWithCustomToken(auth, token);
+        
         toast({ title: "Welcome to SafeNest!", description: "Your account is ready." });
         // The page's useEffect will handle the redirect on successful auth state change
 
     } catch (error: any) {
       console.error("Child signup failed:", error);
-      if (error.code === 'auth/weak-password') {
-         toast({
-            title: "Signup Failed",
-            description: "Your password is too weak. Please choose a stronger password.",
-            variant: "destructive",
-        });
-      } else if (error.message?.includes('UNKNOWN')) {
-         toast({
-            title: "Signup Failed",
-            description: "There was a server problem creating your account. Please try again later.",
-            variant: "destructive",
-        });
-      } else {
-        toast({
-            title: "Signup Failed",
-            description: error.message || "An unexpected error occurred. Please try again later.",
-            variant: "destructive",
-        });
+      let description = "An unexpected server error occurred. Please try again later.";
+      if (error.code === 'functions/unavailable') {
+        description = "The server is currently unavailable. Please try again in a few moments.";
+      } else if (error.message) {
+        description = error.message;
       }
+      toast({
+          title: "Signup Failed",
+          description,
+          variant: "destructive",
+      });
     } finally {
         setLoading(false);
     }
