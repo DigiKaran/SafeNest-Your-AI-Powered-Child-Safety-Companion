@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,13 +11,22 @@ import {
   CardDescription
 } from "@/components/ui/card";
 import type { ImagePlaceholder } from "@/lib/placeholder-images";
-import { Badge } from "../ui/badge";
+import { useToast } from "@/hooks/use-toast";
 
 interface GameCardProps {
   game: ImagePlaceholder;
 }
 
 export function GameCard({ game }: GameCardProps) {
+  const { toast } = useToast();
+
+  const handlePlayClick = () => {
+    toast({
+      title: "Coming Soon!",
+      description: `The game "${game.description}" is not yet available.`,
+    });
+  };
+
   return (
     <Card className="flex flex-col">
       <CardHeader className="p-0">
@@ -36,7 +47,7 @@ export function GameCard({ game }: GameCardProps) {
         </CardDescription>
       </CardContent>
       <CardFooter className="p-4 pt-0">
-        <Button className="w-full" variant="secondary">Play Now</Button>
+        <Button className="w-full" variant="secondary" onClick={handlePlayClick}>Play Now</Button>
       </CardFooter>
     </Card>
   );

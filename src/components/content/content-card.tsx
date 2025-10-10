@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +13,7 @@ import {
 import type { ImagePlaceholder } from "@/lib/placeholder-images";
 import { Badge } from "../ui/badge";
 import { ShieldCheck } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface ContentCardProps {
   content: ImagePlaceholder;
@@ -18,6 +21,15 @@ interface ContentCardProps {
 }
 
 export function ContentCard({ content, type }: ContentCardProps) {
+  const { toast } = useToast();
+
+  const handleWatchClick = () => {
+    toast({
+      title: "Coming Soon!",
+      description: `This ${type.toLowerCase()} is not yet available.`,
+    });
+  };
+
   return (
     <Card className="flex flex-col">
       <CardHeader className="p-0">
@@ -41,7 +53,7 @@ export function ContentCard({ content, type }: ContentCardProps) {
         </div>
       </CardContent>
       <CardFooter className="p-4 pt-0 flex justify-between items-center">
-        <Button className="w-2/3" variant="secondary">Watch Now</Button>
+        <Button className="w-2/3" variant="secondary" onClick={handleWatchClick}>Watch Now</Button>
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
             <ShieldCheck className="w-4 h-4 text-green-500"/>
             <span>AI Moderated</span>
