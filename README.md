@@ -3,7 +3,6 @@
 Welcome to **SafeNest**! This application is an AI-powered safety net for children, designed to provide a secure and enriching digital environment. It offers tools for parents to monitor their child's online activity and for kids to learn and play safely.
 
 This project was bootstrapped with [Firebase Studio](https://firebase.google.com/studio).
-
 ## ✨ Features
 
 - **🔒 Secure Authentication**: Separate login and signup flows for parents (email/password) and children (username/password).
