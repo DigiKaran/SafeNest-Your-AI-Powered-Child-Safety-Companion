@@ -3,14 +3,16 @@
 Welcome to **SafeNest**! This application is an AI-powered safety net for children, designed to provide a secure and enriching digital environment. It offers tools for parents to monitor their child's online activity and for kids to learn and play safely.
 
 This project was bootstrapped with [Firebase Studio](https://firebase.google.com/studio).
+
 ## ✨ Features
 
 - **🔒 Secure Authentication**: Separate login and signup flows for parents (email/password) and children (username/password).
 - **🔗 Child-Parent Account Linking**: Securely link child accounts to a parent account using a unique, auto-generated PIN.
-- **📊 Parental Dashboard**: A central hub for parents to get an overview of their child's digital world.
+- **📊 Parental Dashboard**: A central hub for parents to get an overview of their child's digital world, including a list of linked children.
+- **👁️ Live Object Detection & Safety Assessment**: A major feature of our AI assistant "Safey," this tool uses the device's camera to identify objects in real-time and tells the child if the object is safe to play with. It's like a curious and protective friend!
+- **🤖 AI Voice Assistant**: A friendly AI assistant named "Safey" that can answer questions, tell stories, and help with learning.
 - **🧠 AI-Powered Safety Checks**: Utilizes Genkit AI to scan activity logs for suspicious content and provide safety alerts.
 - **🕹️ Mind Games & Fun Zone**: Fun and educational games and content to boost a child's skills. Currently, these are placeholders that show a "Coming Soon" notification.
-- **🤖 AI Voice Assistant**: A friendly AI assistant named "Safey" that can answer questions, tell stories, and help with learning.
 
 ## 🛠️ Tech Stack
 
@@ -21,6 +23,7 @@ This project is built with a modern, robust tech stack:
 - **Backend Services**: [Firebase](https://firebase.google.com/)
   - **Authentication**: Firebase Authentication
   - **Database**: Firestore
+  - **Serverless Functions**: Cloud Functions for Firebase
 - **Generative AI**: [Genkit](https://firebase.google.com/docs/genkit) (with Google AI)
 - **UI**: [React](https://react.dev/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
