@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useRef, FormEvent, useEffect } from "react";
@@ -52,6 +53,7 @@ export function VoiceAssistant() {
   const audioRef = useRef<HTMLAudioElement>(null);
   
   // Camera and object detection state
+  const [isMounted, setIsMounted] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState(false);
@@ -59,6 +61,11 @@ export function VoiceAssistant() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const detectionIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const { toast } = useToast();
+
+  // Set mounted state after initial render
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Handle audio playback state
   useEffect(() => {
@@ -85,6 +92,11 @@ export function VoiceAssistant() {
     return () => {
       if (detectionIntervalRef.current) {
         clearInterval(detectionIntervalRef.current);
+      }
+      // Also stop camera stream
+      if (videoRef.current?.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
       }
     }
   }, [])
@@ -333,62 +345,65 @@ export function VoiceAssistant() {
       <Separator orientation="vertical" className="hidden md:flex" />
       <Separator orientation="horizontal" className="md:hidden" />
 
-      <div className="flex flex-col gap-4 md:w-1/3">
-         <Button variant="outline" onClick={startLiveDetection} disabled={loading} className="w-full">
-            <Camera className="mr-2 h-4 w-4" />
-            {isDetecting ? "Stop Live Detection" : "Start Live Detection"}
-        </Button>
-        <Card className="flex-grow flex flex-col">
-            <CardContent className="p-2 flex-grow">
-                 <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
-                 {isDetecting && (
-                     <div className="mt-2 space-y-2">
-                        {isCapturing && !lastDetectionResult && (
-                             <div className="flex items-center gap-2 text-sm text-muted-foreground p-2">
-                                <Loader2 className="h-4 w-4 animate-spin"/>
-                                <span>Looking...</span>
-                            </div>
-                        )}
-                        {lastDetectionResult && (
-                           <Alert variant={lastDetectionResult.safetyAssessment.isSafe ? "default" : "destructive"}>
-                            {lastDetectionResult.safetyAssessment.isSafe ? (
-                                <ShieldCheck className="h-4 w-4" />
-                            ) : (
-                                <ShieldAlert className="h-4 w-4" />
-                            )}
-                            <AlertTitle className="flex justify-between items-center">
-                                <span>{lastDetectionResult.description}</span>
-                                <Badge variant={lastDetectionResult.safetyAssessment.isSafe ? "secondary" : "destructive"}>
-                                    {lastDetectionResult.safetyAssessment.isSafe ? "Safe" : "Unsafe"}
-                                </Badge>
-                            </AlertTitle>
-                            <AlertDescription>
-                               {lastDetectionResult.safetyAssessment.reason}
-                            </AlertDescription>
-                        </Alert>
-                        )}
-                     </div>
-                 )}
-                 {!isDetecting && hasCameraPermission && (
-                     <Alert variant="destructive" className="mt-2">
-                        <Camera className="h-4 w-4" />
-                        <AlertTitle>Camera Disabled</AlertTitle>
-                        <AlertDescription>
-                            Live detection is stopped.
-                        </AlertDescription>
-                    </Alert>
-                 )}
-                 {!hasCameraPermission && !isDetecting && (
-                      <div className="h-full flex flex-col items-center justify-center text-center p-4">
-                          <Camera className="h-10 w-10 text-muted-foreground mb-2"/>
-                          <p className="text-muted-foreground text-sm">Start live detection to see a preview.</p>
+      {isMounted && (
+        <div className="flex flex-col gap-4 md:w-1/3">
+          <Button variant="outline" onClick={startLiveDetection} disabled={loading} className="w-full">
+              <Camera className="mr-2 h-4 w-4" />
+              {isDetecting ? "Stop Live Detection" : "Start Live Detection"}
+          </Button>
+          <Card className="flex-grow flex flex-col">
+              <CardContent className="p-2 flex-grow">
+                  <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted playsInline />
+                  {isDetecting && (
+                      <div className="mt-2 space-y-2">
+                          {isCapturing && !lastDetectionResult && (
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground p-2">
+                                  <Loader2 className="h-4 w-4 animate-spin"/>
+                                  <span>Looking...</span>
+                              </div>
+                          )}
+                          {lastDetectionResult && (
+                            <Alert variant={lastDetectionResult.safetyAssessment.isSafe ? "default" : "destructive"}>
+                              {lastDetectionResult.safetyAssessment.isSafe ? (
+                                  <ShieldCheck className="h-4 w-4" />
+                              ) : (
+                                  <ShieldAlert className="h-4 w-4" />
+                              )}
+                              <AlertTitle className="flex justify-between items-center">
+                                  <span>{lastDetectionResult.description}</span>
+                                  <Badge variant={lastDetectionResult.safetyAssessment.isSafe ? "secondary" : "destructive"}>
+                                      {lastDetectionResult.safetyAssessment.isSafe ? "Safe" : "Unsafe"}
+                                  </Badge>
+                              </AlertTitle>
+                              <AlertDescription>
+                                {lastDetectionResult.safetyAssessment.reason}
+                              </AlertDescription>
+                          </Alert>
+                          )}
                       </div>
-                 )}
-            </CardContent>
-        </Card>
-      </div>
+                  )}
+                  {!isDetecting && hasCameraPermission && (
+                      <Alert variant="destructive" className="mt-2">
+                          <Camera className="h-4 w-4" />
+                          <AlertTitle>Camera Disabled</AlertTitle>
+                          <AlertDescription>
+                              Live detection is stopped.
+                          </AlertDescription>
+                      </Alert>
+                  )}
+                  {!hasCameraPermission && !isDetecting && (
+                        <div className="h-full flex flex-col items-center justify-center text-center p-4">
+                            <Camera className="h-10 w-10 text-muted-foreground mb-2"/>
+                            <p className="text-muted-foreground text-sm">Start live detection to see a preview.</p>
+                        </div>
+                  )}
+              </CardContent>
+          </Card>
+        </div>
+      )}
 
       <audio ref={audioRef} className="hidden" />
     </div>
   );
 }
+
