@@ -1,3 +1,4 @@
+
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
@@ -30,12 +31,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  experimental: {
-    // This is the fix for the Cross-Origin warning.
-    allowedDevOrigins: [
-      'https://9000-firebase-studio-1759594477855.cluster-ancjwrkgr5dvux4qug5rbzyc2y.cloudworkstations.dev',
-    ],
-  },
+  // This is the fix for the Cross-Origin warning.
+  allowedDevOrigins: [
+    'https://9000-firebase-studio-1759594477855.cluster-ancjwrkgr5dvux4qug5rbzyc2y.cloudworkstations.dev',
+  ],
+  experimental: {},
 };
 
 export default nextConfig;
