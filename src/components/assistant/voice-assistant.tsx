@@ -5,12 +5,16 @@ import {
   voiceAssistantForKids,
   type VoiceAssistantForKidsOutput,
 } from "@/ai/flows/voice-assistant-for-kids";
+import { identifyObject } from "@/ai/flows/identify-object";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Bot, User, CornerDownLeft, Loader2, PlayCircle, PauseCircle } from "lucide-react";
+import { Bot, User, CornerDownLeft, Loader2, PlayCircle, PauseCircle, Camera, Sparkles } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import ReactMarkdown from "react-markdown";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
+import { Separator } from "../ui/separator";
 
 interface Message {
   role: "user" | "assistant";
@@ -22,7 +26,7 @@ export function VoiceAssistant() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      text: "Hi! I'm Safey. You can ask me a question, ask for a story, or anything else!",
+      text: "Hi! I'm Safey. You can ask me a question, or click 'What's this?' to have me identify an object!",
     },
   ]);
   const [input, setInput] = useState("");
@@ -30,7 +34,14 @@ export function VoiceAssistant() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentAudio, setCurrentAudio] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+  
+  // Camera state
+  const [isDetecting, setIsDetecting] = useState(false);
+  const [hasCameraPermission, setHasCameraPermission] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const { toast } = useToast();
 
+  // Handle audio playback state
   useEffect(() => {
     const audioElement = audioRef.current;
     if (!audioElement) return;
@@ -50,6 +61,46 @@ export function VoiceAssistant() {
     };
   }, []);
 
+  // Handle Camera permission and activation
+  useEffect(() => {
+    const getCameraPermission = async () => {
+      if (!isDetecting) {
+        if (videoRef.current?.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+            videoRef.current.srcObject = null;
+        }
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setHasCameraPermission(true);
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (error) {
+        console.error('Error accessing camera:', error);
+        setHasCameraPermission(false);
+        setIsDetecting(false);
+        toast({
+          variant: 'destructive',
+          title: 'Camera Access Denied',
+          description: 'Please enable camera permissions in your browser settings to use this feature.',
+        });
+      }
+    };
+
+    getCameraPermission();
+
+    return () => {
+       if (videoRef.current?.srcObject) {
+            const stream = videoRef.current.srcObject as MediaStream;
+            stream.getTracks().forEach(track => track.stop());
+       }
+    }
+  }, [isDetecting, toast]);
+
+
   const handlePlayPauseAudio = (audioDataUri: string) => {
     const audioElement = audioRef.current;
     if (!audioElement) return;
@@ -65,9 +116,66 @@ export function VoiceAssistant() {
     }
   };
 
+  const speakAndDisplay = async (text: string) => {
+     try {
+       const result = await voiceAssistantForKids({ query: `Please say the following sentence for me: "${text}"` });
+       const assistantMessage: Message = {
+         role: "assistant",
+         text: text,
+         audio: result.audio,
+       };
+       setMessages((prev) => [...prev, assistantMessage]);
+       
+       const audioElement = audioRef.current;
+       if (audioElement && result.audio) {
+         audioElement.src = result.audio;
+         setCurrentAudio(result.audio);
+         audioElement.play();
+       }
+     } catch (error) {
+        console.error("Error with voice assistant:", error);
+        const errorMessage: Message = {
+            role: "assistant",
+            text: "Oops! I had a little trouble speaking. Please try again.",
+        };
+        setMessages((prev) => [...prev, errorMessage]);
+     }
+  }
+
+
+  const handleCaptureAndDescribe = async () => {
+    if (!videoRef.current) return;
+    setLoading(true);
+    setIsDetecting(false);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+        setLoading(false);
+        return;
+    };
+    context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+    const photoDataUri = canvas.toDataURL('image/jpeg');
+
+    const userMessage: Message = { role: "user", text: "What's this object?" };
+    setMessages((prev) => [...prev, userMessage]);
+
+    try {
+        const result = await identifyObject({ photoDataUri });
+        await speakAndDisplay(result.description);
+    } catch (error) {
+        console.error("Error identifying object:", error);
+        await speakAndDisplay("Sorry, I couldn't quite see that. Let's try again!");
+    } finally {
+        setLoading(false);
+    }
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || loading) return;
+    if (!input.trim() || loading || isDetecting) return;
 
     const userMessage: Message = { role: "user", text: input };
     setMessages((prev) => [...prev, userMessage]);
@@ -174,15 +282,37 @@ export function VoiceAssistant() {
           )}
         </div>
       </ScrollArea>
+
+       {isDetecting && (
+        <div className="mb-4 p-4 border rounded-lg bg-muted/50 space-y-4">
+            <video ref={videoRef} className="w-full aspect-video rounded-md bg-black" autoPlay muted />
+            {hasCameraPermission ? (
+                 <Button onClick={handleCaptureAndDescribe} disabled={loading} className="w-full">
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    {loading ? "Describing..." : "Describe Object"}
+                </Button>
+            ) : (
+                 <Alert variant="destructive">
+                    <Camera className="h-4 w-4" />
+                    <AlertTitle>Camera Access Required</AlertTitle>
+                    <AlertDescription>
+                        Please allow camera access to use this feature. You may need to refresh the page.
+                    </AlertDescription>
+                </Alert>
+            )}
+        </div>
+      )}
+
+
       <form onSubmit={handleSubmit} className="flex gap-2">
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask Safey a question..."
           className="flex-grow"
-          disabled={loading}
+          disabled={loading || isDetecting}
         />
-        <Button type="submit" disabled={loading}>
+        <Button type="submit" disabled={loading || isDetecting}>
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -191,6 +321,11 @@ export function VoiceAssistant() {
           <span className="sr-only">Send</span>
         </Button>
       </form>
+       <Separator className="my-4" />
+        <Button variant="outline" onClick={() => setIsDetecting(!isDetecting)} disabled={loading} className="w-full">
+            <Camera className="mr-2 h-4 w-4" />
+            {isDetecting ? "Close Camera" : "What's this? (Object Detection)"}
+        </Button>
       <audio ref={audioRef} className="hidden" />
     </div>
   );
