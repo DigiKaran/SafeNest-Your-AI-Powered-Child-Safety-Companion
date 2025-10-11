@@ -8,18 +8,30 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Clock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Skeleton } from "../ui/skeleton";
 
-const data = [
-  { name: "Mon", total: Math.floor(Math.random() * 180) + 30 },
-  { name: "Tue", total: Math.floor(Math.random() * 180) + 30 },
-  { name: "Wed", total: Math.floor(Math.random() * 180) + 30 },
-  { name: "Thu", total: Math.floor(Math.random() * 180) + 30 },
-  { name: "Fri", total: Math.floor(Math.random() * 180) + 30 },
-  { name: "Sat", total: Math.floor(Math.random() * 180) + 30 },
-  { name: "Sun", total: Math.floor(Math.random() * 180) + 30 },
-];
+type ChartData = { name: string; total: number };
 
 export function ScreenTimeCard() {
+  const [data, setData] = useState<ChartData[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Generate data on the client side to avoid hydration mismatch
+    const chartData = [
+      { name: "Mon", total: Math.floor(Math.random() * 180) + 30 },
+      { name: "Tue", total: Math.floor(Math.random() * 180) + 30 },
+      { name: "Wed", total: Math.floor(Math.random() * 180) + 30 },
+      { name: "Thu", total: Math.floor(Math.random() * 180) + 30 },
+      { name: "Fri", total: Math.floor(Math.random() * 180) + 30 },
+      { name: "Sat", total: Math.floor(Math.random() * 180) + 30 },
+      { name: "Sun", total: Math.floor(Math.random() * 180) + 30 },
+    ];
+    setData(chartData);
+    setLoading(false);
+  }, []);
+
   return (
     <Card className="col-span-2">
       <CardHeader>
@@ -32,6 +44,11 @@ export function ScreenTimeCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="pl-2">
+        {loading ? (
+           <div className="w-full h-[250px] pr-2">
+            <Skeleton className="w-full h-full"/>
+           </div>
+        ) : (
         <ResponsiveContainer width="100%" height={250}>
           <BarChart data={data}>
             <XAxis
@@ -51,6 +68,7 @@ export function ScreenTimeCard() {
             <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   );
