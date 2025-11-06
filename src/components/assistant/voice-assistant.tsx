@@ -383,7 +383,7 @@ export function VoiceAssistant() {
                       </div>
                   )}
                   {!isDetecting && hasCameraPermission && (
-                      <Alert variant="destructive" className="mt-2">
+                      <Alert variant="default" className="mt-2">
                           <Camera className="h-4 w-4" />
                           <AlertTitle>Camera Disabled</AlertTitle>
                           <AlertDescription>
